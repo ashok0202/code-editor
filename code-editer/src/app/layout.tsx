@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CodeCraft | Interactive Code Editor & Playground",
+  title: "CodeRecall | Interactive Code Editor & Playground",
   description: "High-performance interactive online code editor with real-time output and community snippet sharing.",
   icons: {
     icon: "/icon.svg",

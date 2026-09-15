@@ -5,13 +5,15 @@ import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Check, Clock, Copy, ExternalLink, Trash2, User } from "lucide-react";
+import { Check, Clock, Copy, Edit3, ExternalLink, Trash2, User } from "lucide-react";
 import StarButton from "@/components/StarButton";
 import { toast } from "@/components/ui/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 import { useDeleteSnippet } from "@/features/snippets/hooks/use-delete-snippet";
+
+import { useRouter } from "next/navigation";
 
 const getLanguageLogo = (lang: string) => {
   if (!lang) return "/javascript.png";
@@ -24,11 +26,16 @@ const getLanguageLogo = (lang: string) => {
 };
 
 function SnippetCard({ snippet }: { snippet: Snippet }) {
+  const router = useRouter();
   const { data: session } = useSession();
   const [hasCopied, setHasCopied] = useState(false);
   const deleteSnippetMutation = useDeleteSnippet();
 
   const lineCount = snippet.code ? snippet.code.split("\n").length : 0;
+  const isEdited =
+    snippet.updatedAt && snippet.createdAt
+      ? new Date(snippet.updatedAt).getTime() > new Date(snippet.createdAt).getTime()
+      : false;
 
   const handleCopyCode = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -51,9 +58,16 @@ function SnippetCard({ snippet }: { snippet: Snippet }) {
     }
   };
 
+  const handleEdit = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(`/code?edit=${snippet.id}`);
+  };
+
   const handleDelete = () => {
     deleteSnippetMutation.mutate(snippet.id);
   };
+
 
   return (
     <motion.div
@@ -96,10 +110,16 @@ function SnippetCard({ snippet }: { snippet: Snippet }) {
                         day: "numeric",
                         year: "numeric",
                       })}
+                      {isEdited && (
+                        <span className="text-amber-400 font-bold ml-1" title="Edited by owner">
+                          *
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
               </div>
+
 
               {/* Header Action Buttons */}
               <div
@@ -125,31 +145,44 @@ function SnippetCard({ snippet }: { snippet: Snippet }) {
                 {/* Star Button */}
                 <StarButton snippetId={snippet.id} />
 
-                {/* Delete Button (Owner Only) */}
+                {/* Edit & Delete Buttons (Owner Only) */}
                 {session?.user?.id === snippet.userId && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon-sm"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleDelete();
-                    }}
-                    disabled={deleteSnippetMutation.isPending}
-                    className="rounded-lg cursor-pointer"
-                    title="Delete Snippet"
-                  >
-                    {deleteSnippetMutation.isPending ? (
-                      <div className="w-3.5 h-3.5 border-2 border-red-400/30 border-t-red-400 rounded-full animate-spin" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                  </Button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleEdit}
+                      className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 transition-colors cursor-pointer flex items-center justify-center"
+                      title="Edit Snippet"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon-sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDelete();
+                      }}
+                      disabled={deleteSnippetMutation.isPending}
+                      className="rounded-lg cursor-pointer"
+                      title="Delete Snippet"
+                    >
+                      {deleteSnippetMutation.isPending ? (
+                        <div className="w-3.5 h-3.5 border-2 border-red-400/30 border-t-red-400 rounded-full animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                  </>
                 )}
+
               </div>
             </div>
           </CardHeader>
+
 
           <CardContent className="p-5 pt-0 flex-1 flex flex-col justify-between gap-4">
             <div>

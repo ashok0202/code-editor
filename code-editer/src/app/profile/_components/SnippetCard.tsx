@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, ExternalLink, MessageSquare, Star, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Clock, Edit3, ExternalLink, MessageSquare, Star, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import CodeBlock from "./CodeBlock";
 
@@ -13,6 +14,7 @@ export interface SnippetItem {
   code: string;
   userName: string;
   createdAt: Date | string;
+  updatedAt?: Date | string;
   comments?: any[];
   stars?: any[];
 }
@@ -32,12 +34,25 @@ export default function SnippetCard({
   onDelete,
   isDeleting = false,
 }: SnippetCardProps) {
+  const router = useRouter();
+
+  const isEdited =
+    snippet.updatedAt && snippet.createdAt
+      ? new Date(snippet.updatedAt).getTime() > new Date(snippet.createdAt).getTime()
+      : false;
+
   const formatDate = (date: Date | string) => {
     return new Date(date).toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
     });
+  };
+
+  const handleEdit = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(`/code?edit=${snippet.id}`);
   };
 
   if (viewMode === "grid") {
@@ -53,6 +68,11 @@ export default function SnippetCard({
                 <span className="text-xs text-gray-400 flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5 text-gray-500" />
                   {formatDate(snippet.createdAt)}
+                  {isEdited && (
+                    <span className="text-amber-400 font-bold ml-0.5" title="Edited by owner">
+                      *
+                    </span>
+                  )}
                 </span>
                 {!isMySnippet && snippet.userName && (
                   <span className="text-xs text-gray-400">
@@ -73,6 +93,16 @@ export default function SnippetCard({
               >
                 <ExternalLink className="w-4 h-4" />
               </Link>
+              {isMySnippet && (
+                <button
+                  type="button"
+                  onClick={handleEdit}
+                  className="p-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 rounded-lg transition-colors cursor-pointer"
+                  title="Edit Snippet"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </button>
+              )}
               {isMySnippet && onDelete && (
                 <button
                   onClick={() => onDelete(snippet.id)}
@@ -126,7 +156,15 @@ export default function SnippetCard({
                   <span>•</span>
                 </>
               )}
-              <span>{formatDate(snippet.createdAt)}</span>
+              <span>
+                {formatDate(snippet.createdAt)}
+                {isEdited && (
+                  <span className="text-amber-400 font-bold ml-0.5" title="Edited by owner">
+                    *
+                  </span>
+                )}
+              </span>
+
               <span>•</span>
               <span className="text-amber-400 flex items-center gap-1">
                 <Star className="w-3 h-3 fill-amber-400/30" />
@@ -152,6 +190,16 @@ export default function SnippetCard({
           >
             <ExternalLink className="w-3.5 h-3.5" /> View
           </Link>
+          {isMySnippet && (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="p-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-lg transition-colors cursor-pointer"
+              title="Edit"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+            </button>
+          )}
           {isMySnippet && onDelete && (
             <button
               onClick={() => onDelete(snippet.id)}
@@ -167,3 +215,5 @@ export default function SnippetCard({
     </Card>
   );
 }
+
+

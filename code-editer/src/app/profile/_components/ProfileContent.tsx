@@ -134,7 +134,7 @@ export default function ProfileContent({
                   : "You haven't saved or shared any code snippets yet. Create your first snippet in the code editor!"
               }
               actionText="Create Snippet Now"
-              actionHref="/"
+              actionHref="/code"
             />
           ) : (
             <div

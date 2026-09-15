@@ -155,11 +155,24 @@ const profileHeader: React.FC<ProfileHeaderProps> = ({
           {/* Avatar with Animated Glow */}
           <div className="relative group shrink-0">
             <div className="absolute -inset-1 bg-linear-to-r from-blue-500 via-purple-500 to-pink-500 rounded-full blur-md opacity-75 group-hover:opacity-100 transition duration-500 animate-pulse" />
-            <img
-              src={user?.image || "/default-avatar.png"}
-              alt={userData?.name || "User Avatar"}
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-[#101018] relative z-10 object-cover shadow-xl group-hover:scale-105 transition-transform duration-300"
-            />
+            {user?.image ? (
+              <img
+                src={user.image}
+                alt={userData?.name || "User Avatar"}
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-[#101018] relative z-10 object-cover shadow-xl group-hover:scale-105 transition-transform duration-300"
+              />
+            ) : (
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-linear-to-br from-blue-600 to-purple-600 border-4 border-[#101018] relative z-10 shadow-xl flex items-center justify-center text-white text-2xl font-bold group-hover:scale-105 transition-transform duration-300">
+                {userData?.name
+                  ? userData.name
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .toUpperCase()
+                      .substring(0, 2)
+                  : userData?.email?.substring(0, 2).toUpperCase() || "U"}
+              </div>
+            )}
             {userData?.isPro && (
               <div
                 className="absolute top-0 right-0 bg-linear-to-r from-amber-400 to-orange-500 p-2 rounded-full z-20 shadow-lg border-2 border-[#101018]"
@@ -222,7 +235,7 @@ const profileHeader: React.FC<ProfileHeaderProps> = ({
           </button>
 
           <Link
-            href="/"
+            href="/code"
             className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-sm font-medium transition-all shadow-lg shadow-blue-600/25 active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />

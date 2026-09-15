@@ -1,4 +1,4 @@
-import { Code2, Sparkles } from "lucide-react";
+import { Code2, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import LanguageSelector from "./LanguageSelector";
 import RunButton from "./RunButton";
@@ -18,7 +18,19 @@ const Header = async () => {
           <Logo size="sm" className="scale-95 sm:scale-100" />
 
           {/* Navigation Links */}
-          <nav className="flex items-center space-x-1">
+          <nav className="flex items-center space-x-2">
+            <Link
+              href="/code"
+              title="Code Editor"
+              className="relative group flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-slate-300 bg-white/5 
+                hover:bg-blue-500/10 border border-white/10 hover:border-blue-500/40 transition-all duration-300 shadow-sm overflow-hidden"
+            >
+              <Terminal className="w-4 h-4 text-cyan-400 relative z-10 group-hover:rotate-3 transition-transform" />
+              <span className="hidden sm:inline text-xs sm:text-sm font-medium relative z-10 group-hover:text-white transition-colors">
+                Editor
+              </span>
+            </Link>
+
             <Link
               href="/snippets"
               title="Snippets"

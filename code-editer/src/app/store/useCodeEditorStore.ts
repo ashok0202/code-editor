@@ -1,163 +1,276 @@
 import { LANGUAGE_CONFIG } from "@/app/(root)/_constants";
-import { create } from "zustand";
-import { Monaco } from "@monaco-editor/react";
 import { CodeEditorState } from "@/types";
+import { create } from "zustand";
+import type { editor } from "monaco-editor";
 
-const getInitialState = () => {
-  // if we're on the server, return default values
-  if (typeof window === "undefined") {
-    return {
-      language: "javascript",
-      fontSize: 16,
-      theme: "vs-dark",
-    };
-  }
+const DEFAULT_LANGUAGE = "javascript";
+const DEFAULT_THEME = "vs-dark";
+const DEFAULT_FONT_SIZE = 16;
 
-  // if we're on the client, return values from local storage bc localStorage is a browser API.
-  const savedLanguage = localStorage.getItem("editor-language") || "javascript";
-  const savedTheme = localStorage.getItem("editor-theme") || "vs-dark";
-  const savedFontSize = localStorage.getItem("editor-font-size") || 16;
-
-  return {
-    language: savedLanguage,
-    theme: savedTheme,
-    fontSize: Number(savedFontSize),
-  };
+const STORAGE_KEYS = {
+  language: "editor-language",
+  theme: "editor-theme",
+  fontSize: "editor-font-size",
 };
 
-export const useCodeEditorStore = create<CodeEditorState>((set, get) => {
-  const initialState = getInitialState();
+const getCodeStorageKey = (language: string) => `editor-code-${language}`;
 
-  return {
-    ...initialState,
-    output: "",
-    isRunning: false,
-    error: null,
-    editor: null,
-    executionResult: null,
+const isBrowser = () => typeof window !== "undefined";
 
-    getCode: () => get().editor?.getValue() || "",
+const getStoredValue = <T>(
+  key: string,
+  fallback: T,
+  parser?: (value: string) => T,
+): T => {
+  if (!isBrowser()) return fallback;
 
-    setEditor: (editor: Monaco) => {
-      const savedCode = localStorage.getItem(`editor-code-${get().language}`);
-      if (savedCode) editor.setValue(savedCode);
+  const value = localStorage.getItem(key);
 
-      set({ editor });
-    },
+  if (value === null) return fallback;
 
-    setTheme: (theme: string) => {
-      localStorage.setItem("editor-theme", theme);
-      set({ theme });
-    },
+  return parser ? parser(value) : (value as T);
+};
 
-    setFontSize: (fontSize: number) => {
-      localStorage.setItem("editor-font-size", fontSize.toString());
-      set({ fontSize });
-    },
+const setStoredValue = (key: string, value: string) => {
+  if (!isBrowser()) return;
 
-    setLanguage: (language: string) => {
-      // Save current language code before switching
-      const currentCode = get().editor?.getValue();
-      if (currentCode) {
-        localStorage.setItem(`editor-code-${get().language}`, currentCode);
+  localStorage.setItem(key, value);
+};
+
+const getInitialState = () => ({
+  language: getStoredValue(STORAGE_KEYS.language, DEFAULT_LANGUAGE),
+  theme: getStoredValue(STORAGE_KEYS.theme, DEFAULT_THEME),
+  fontSize: getStoredValue(STORAGE_KEYS.fontSize, DEFAULT_FONT_SIZE, Number),
+});
+
+export const useCodeEditorStore = create<CodeEditorState>((set, get) => ({
+  ...getInitialState(),
+
+  output: "",
+  error: null,
+  isRunning: false,
+  editor: null,
+  executionResult: null,
+  editingSnippet: null,
+
+  getCode: () => {
+    return get().editor?.getValue() ?? "";
+  },
+
+  setEditor: (editorInstance: editor.IStandaloneCodeEditor) => {
+    const { editingSnippet, language } = get();
+
+    const code =
+      editingSnippet?.code ?? getStoredValue(getCodeStorageKey(language), "");
+
+    if (code) {
+      editorInstance.setValue(code);
+    }
+
+    set({
+      editor: editorInstance,
+    });
+  },
+
+  setEditingSnippet: (snippet) => {
+    const editorInstance = get().editor;
+
+    if (!snippet) {
+      set({
+        editingSnippet: null,
+      });
+      return;
+    }
+
+    const currentSnippet = get().editingSnippet;
+
+    const isSameSnippet =
+      currentSnippet?.id === snippet.id &&
+      currentSnippet.code === snippet.code &&
+      currentSnippet.title === snippet.title &&
+      currentSnippet.language === snippet.language;
+
+    if (isSameSnippet) return;
+
+    setStoredValue(STORAGE_KEYS.language, snippet.language);
+
+    set({
+      editingSnippet: snippet,
+      language: snippet.language,
+      output: "",
+      error: null,
+      executionResult: null,
+    });
+
+    if (editorInstance && editorInstance.getValue() !== snippet.code) {
+      editorInstance.setValue(snippet.code);
+    }
+  },
+
+  clearEditingSnippet: () => {
+    set({
+      editingSnippet: null,
+    });
+  },
+
+  setTheme: (theme) => {
+    setStoredValue(STORAGE_KEYS.theme, theme);
+
+    set({
+      theme,
+    });
+  },
+
+  setFontSize: (fontSize) => {
+    setStoredValue(STORAGE_KEYS.fontSize, String(fontSize));
+
+    set({
+      fontSize,
+    });
+  },
+
+  setLanguage: (language) => {
+    const { editor: editorInstance, language: currentLanguage } = get();
+
+    // save current code before language change
+    if (editorInstance) {
+      setStoredValue(
+        getCodeStorageKey(currentLanguage),
+        editorInstance.getValue(),
+      );
+    }
+
+    setStoredValue(STORAGE_KEYS.language, language);
+
+    const nextCode = getStoredValue(getCodeStorageKey(language), "");
+
+    if (editorInstance) {
+      editorInstance.setValue(nextCode);
+    }
+
+    set({
+      language,
+      editingSnippet: null,
+      output: "",
+      error: null,
+      executionResult: null,
+    });
+  },
+
+  runCode: async () => {
+    const { language, getCode } = get();
+
+    const code = getCode().trim();
+
+    if (!code) {
+      set({
+        error: "Please enter some code",
+        output: "",
+        executionResult: null,
+      });
+
+      return;
+    }
+
+    const languageConfig = LANGUAGE_CONFIG[language];
+
+    if (!languageConfig) {
+      set({
+        error: `Unsupported language: ${language}`,
+      });
+
+      return;
+    }
+
+    set({
+      isRunning: true,
+      error: null,
+      output: "",
+    });
+
+    try {
+      const runtime = languageConfig.pistonRuntime;
+
+      const response = await fetch("http://localhost:2000/api/v2/execute", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          language: runtime.language,
+          version: runtime.version,
+          files: [
+            {
+              content: code,
+            },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Execution request failed: ${response.status}`);
       }
 
-      localStorage.setItem("editor-language", language);
+      const data = await response.json();
 
-      set({
-        language,
-        output: "",
-        error: null,
-      });
-    },
+      const apiError = data.message;
 
-    runCode: async () => {
-      const { language, getCode } = get();
-      const code = getCode();
+      const compileError =
+        data.compile?.code !== 0
+          ? data.compile.stderr || data.compile.output
+          : null;
 
-      if (!code) {
-        set({ error: "Please enter some code" });
+      const runtimeError =
+        data.run?.code !== 0 ? data.run.stderr || data.run.output : null;
+
+      const executionError = apiError || compileError || runtimeError;
+
+      if (executionError) {
+        set({
+          error: executionError,
+          output: "",
+          executionResult: {
+            code,
+            output: "",
+            error: executionError,
+          },
+        });
+
         return;
       }
 
-      set({ isRunning: true, error: null, output: "" });
-
-      try {
-        const runtime = LANGUAGE_CONFIG[language].pistonRuntime;
-        const response = await fetch("http://localhost:2000/api/v2/execute", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            language: runtime.language,
-            version: runtime.version,
-            files: [{ content: code }],
-          }),
-        });
-
-        const data = await response.json();
-
-        // handle API-level erros
-        if (data.message) {
-          set({
-            error: data.message,
-            executionResult: { code, output: "", error: data.message },
-          });
-          return;
-        }
-
-        // handle compilation errors
-        if (data.compile && data.compile.code !== 0) {
-          const error = data.compile.stderr || data.compile.output;
-          set({
-            error,
-            executionResult: {
-              code,
-              output: "",
-              error,
-            },
-          });
-          return;
-        }
-
-        if (data.run && data.run.code !== 0) {
-          const error = data.run.stderr || data.run.output;
-          set({
-            error,
-            executionResult: {
-              code,
-              output: "",
-              error,
-            },
-          });
-          return;
-        }
-
-        // if we get here, execution was successful
-        const output = data.run.output;
-
-        set({
-          output: output.trim(),
+      const output = data.run?.output?.trim() ?? "";
+      set({
+        output,
+        error: null,
+        executionResult: {
+          code,
+          output,
           error: null,
-          executionResult: {
-            code,
-            output: output.trim(),
-            error: null,
-          },
-        });
-      } catch (error) {
-        console.log("Error running code:", error);
-        set({
-          error: "Error running code",
-          executionResult: { code, output: "", error: "Error running code" },
-        });
-      } finally {
-        set({ isRunning: false });
-      }
-    },
-  };
-});
+        },
+      });
+    } catch (error) {
+      console.error("Error running code:", error);
+
+      const errorMessage =
+        error instanceof Error ? error.message : "Error running code";
+
+      set({
+        error: errorMessage,
+        output: "",
+        executionResult: {
+          code,
+          output: "",
+          error: errorMessage,
+        },
+      });
+    } finally {
+      set({
+        isRunning: false,
+      });
+    }
+  },
+}));
 
 export const getExecutionResult = () =>
   useCodeEditorStore.getState().executionResult;

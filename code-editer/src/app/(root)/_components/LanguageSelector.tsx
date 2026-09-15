@@ -14,9 +14,9 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useMounted();
 
-  const { language, setLanguage } = useCodeEditorStore();
+  const { language, setLanguage, editingSnippet } = useCodeEditorStore();
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const currentLanguageObj = LANGUAGE_CONFIG[language];
+  const currentLanguageObj = LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.javascript;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -40,6 +40,28 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
   };
 
   if (!mounted) return null;
+
+  if (editingSnippet) {
+    return (
+      <div
+        title="Language is locked in edit mode"
+        className="flex items-center gap-2 px-3 py-2 sm:py-2.5 bg-[#1e1e2e]/90 border border-amber-500/30 rounded-lg text-amber-300 text-xs sm:text-sm font-medium shadow-sm"
+      >
+        <div className="size-5 sm:size-6 rounded-md bg-amber-500/10 p-0.5 shrink-0 flex items-center justify-center">
+          <Image
+            src={currentLanguageObj.logoPath}
+            alt="Language logo"
+            width={24}
+            height={24}
+            className="w-full h-full object-contain"
+          />
+        </div>
+        <span className="font-semibold">{currentLanguageObj.label}</span>
+        <Lock className="w-3.5 h-3.5 text-amber-400 ml-1" />
+      </div>
+    );
+  }
+
 
   return (
     <div className="relative" ref={dropdownRef}>

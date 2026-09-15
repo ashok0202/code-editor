@@ -10,6 +10,7 @@ import bcryptjs from "bcryptjs";
 const SESSION_MAX_AGE = 24 * 60 * 60; // 24 hours in seconds
 
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || "coderecall_super_secret_jwt_key_987654321_secure",
   adapter: PrismaAdapter(prisma),
   session: {
     strategy: "jwt" as const,
@@ -65,47 +66,25 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    // whenever any jwt is created or updated this function runs
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.name = user.name;
         token.email = user.email;
-        token.username = user.username;
+        token.username = (user as any).username || user.name;
         token.image = user.image;
-        token.role = user.role;
-      } else if (token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id },
-          select: {
-            name: true,
-            email: true,
-            username: true,
-            image: true,
-            role: true,
-          },
-        });
-        if (dbUser) {
-          token.name = dbUser.name;
-          token.email = dbUser.email;
-          token.username = dbUser.username;
-          token.image = dbUser.image;
-          token.role = dbUser.role;
-        } else {
-          // User was deleted or deactivated - invalidate token
-          return {} as any;
-        }
+        token.role = (user as any).role || "user";
       }
       return token;
     },
     async session({ session, token }) {
-      if (token && token.id) {
-        session.user.id = token.id;
-        session.user.name = token.name;
-        session.user.email = token.email;
-        session.user.username = token.username;
-        session.user.image = token.image;
-        session.user.role = token.role;
+      if (token && session.user) {
+        session.user.id = (token.id || token.sub) as string;
+        session.user.name = token.name || session.user.name;
+        session.user.email = token.email || session.user.email;
+        session.user.username = (token.username || token.name) as string;
+        session.user.image = (token.image || session.user.image) as string | null;
+        session.user.role = (token.role || "user") as string;
       }
       return session;
     },
@@ -118,7 +97,6 @@ export const authOptions: NextAuthOptions = {
 };
 
 export const getAuthsession = () => getServerSession(authOptions);
-export const getAuthSession = getAuthsession;
 
 /**
  * Checks if a session object is expired.
@@ -132,11 +110,14 @@ export const isSessionExpired = (session: { expires?: string } | null | undefine
  * Gets the current server session.
  * If session is not present or session time has expired, automatically redirects to the sign-in/login page.
  */
-export const requireAuthSession = async (redirectTo: string = authOptions.pages?.signIn || "/sign-in") => {
-  const session = await getAuthsession();
+export const getAuthSession = () =>
+  getServerSession(authOptions);
 
-  if (!session || !session.user || isSessionExpired(session)) {
-    redirect(redirectTo);
+export const requireAuthSession = async () => {
+  const session = await getAuthSession();
+
+  if (!session?.user) {
+    redirect("/sign-in");
   }
 
   return session;

@@ -12,7 +12,6 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -23,14 +22,14 @@ model User {
   emailVerified DateTime?
   image         String?
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  accounts      Account[]
-  sessions      Session[]
+  accounts Account[]
+  sessions Session[]
 
-   isPro        Boolean @default(false)
-   proSince     Int?
+  isPro    Boolean @default(false)
+  proSince Int?
 
   codeExecutions CodeExecution[]
   snippets       Snippet[]
@@ -39,38 +38,38 @@ model User {
 }
 
 model Account {
-  id                 String    @id @default(cuid())
-  userId             String
+  id     String @id @default(cuid())
+  userId String
 
-  providerType       String
-  providerId         String
-  providerAccountId  String
+  providerType      String
+  providerId        String
+  providerAccountId String
 
   refreshToken       String?
   accessToken        String?
   accessTokenExpires DateTime?
 
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([providerId, providerAccountId])
   @@index([userId])
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  userId       String
+  id     String @id @default(cuid())
+  userId String
 
   expires      DateTime
   sessionToken String   @unique
   accessToken  String   @unique
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -81,49 +80,47 @@ model VerificationRequest {
   token      String   @unique
   expires    DateTime
 
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([identifier, token])
 }
-
 
 // ============================================================
 // CODE EXECUTIONS
 // ============================================================
 
 model CodeExecution {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  userId    String
-  language  String
-  code      String
+  userId   String
+  language String
+  code     String
 
-  output    String?
-  error     String?
+  output String?
+  error  String?
 
   createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model Snippet {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  userId    String
-  title     String
-  language  String
-  code      String
+  userId   String
+  title    String
+  language String
+  code     String
 
   // Stored for easy access/display
-  userName  String
+  userName String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user     User      @relation(fields: [userId],references: [id],onDelete: Cascade )
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   comments SnippetComment[]
   stars    Star[]
@@ -132,41 +129,40 @@ model Snippet {
 }
 
 model SnippetComment {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
   snippetId String
   userId    String
   userName  String
 
   // HTML content
-  content   String
+  content String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  snippet Snippet @relation(fields: [snippetId], references: [id],onDelete: Cascade)
+  snippet Snippet @relation(fields: [snippetId], references: [id], onDelete: Cascade)
 
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([snippetId])
   @@index([userId])
 }
 
 model Star {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
   userId    String
   snippetId String
 
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  snippet Snippet @relation( fields: [snippetId],references: [id],onDelete: Cascade)
+  snippet Snippet @relation(fields: [snippetId], references: [id], onDelete: Cascade)
 
   // A user can star a snippet only once
   @@unique([userId, snippetId])
-
   @@index([userId])
   @@index([snippetId])
 }

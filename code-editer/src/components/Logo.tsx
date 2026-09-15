@@ -39,75 +39,12 @@ export default function Logo({
         {/* Subtle grid pattern background in icon */}
         <div className="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] bg-size-[8px_8px] opacity-15" />
 
-        {/* Inline SVG Logo */}
-        <svg
-          width={svgSizes[size]}
-          height={svgSizes[size]}
-          viewBox="0 0 512 512"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="relative z-10 transition-transform duration-500 group-hover:rotate-3"
-        >
-          <defs>
-            <linearGradient
-              id="logoLeftBracket"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="100%" stopColor="#3b82f6" />
-            </linearGradient>
-            <linearGradient
-              id="logoRightBracket"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#a855f7" />
-              <stop offset="100%" stopColor="#ec4899" />
-            </linearGradient>
-            <linearGradient id="logoSlash" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#fb923c" />
-            </linearGradient>
-          </defs>
-
-          {/* Left Bracket < */}
-          <path
-            d="M 190 160 L 110 256 L 190 352"
-            stroke="url(#logoLeftBracket)"
-            strokeWidth="42"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Right Bracket > */}
-          <path
-            d="M 322 160 L 402 256 L 322 352"
-            stroke="url(#logoRightBracket)"
-            strokeWidth="42"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Central Slash / */}
-          <path
-            d="M 285 140 L 227 372"
-            stroke="url(#logoSlash)"
-            strokeWidth="36"
-            strokeLinecap="round"
-          />
-
-          {/* Sparkle Star Dot */}
-          <path
-            d="M 256 90 L 262 110 L 282 116 L 262 122 L 256 142 L 250 122 L 230 116 L 250 110 Z"
-            fill="#38bdf8"
-            className="animate-pulse"
-          />
-        </svg>
+        {/* Icon Image using updated public/icon.svg */}
+        <img
+          src="/icon.svg"
+          alt="Application Logo"
+          className="relative z-10 w-full h-full object-contain p-1 transition-transform duration-500 group-hover:rotate-3"
+        />
       </div>
 
       {/* Brand Text */}
@@ -115,7 +52,7 @@ export default function Logo({
         <div className="hidden sm:flex flex-col">
           <div className="flex items-center gap-1.5">
             <span className="text-lg sm:text-xl font-extrabold tracking-tight bg-linear-to-r from-cyan-400 via-blue-300 to-purple-400 text-transparent bg-clip-text group-hover:from-cyan-300 group-hover:to-purple-300 transition-all">
-              CodeCraft
+              CodeRecall
             </span>
             <span className="px-1.5 py-0.2 text-[10px] font-mono font-bold tracking-widest text-cyan-400 uppercase bg-cyan-500/10 border border-cyan-500/30 rounded-md">
               PRO

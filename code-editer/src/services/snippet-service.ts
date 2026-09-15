@@ -45,6 +45,20 @@ export async function createSnippet(
   });
 }
 
+export async function updateSnippet(
+  snippetId: string,
+  payload: { title?: string; code?: string }
+): Promise<Snippet> {
+  return apiFetch<Snippet>(`/api/snippets/${snippetId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+
 export async function deleteSnippet(
   snippetId: string
 ): Promise<{ message?: string }> {

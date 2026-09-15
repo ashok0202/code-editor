@@ -3,25 +3,39 @@ import React, { useEffect, useState } from "react";
 import { defineMonacoThemes, LANGUAGE_CONFIG } from "../_constants";
 import useMounted from "@/app/hooks/useMounted";
 import { useCodeEditorStore } from "@/app/store/useCodeEditorStore";
-import { RotateCcwIcon, ShareIcon, TypeIcon } from "lucide-react";
+import { Edit3, RotateCcwIcon, Save, ShareIcon, TypeIcon, X } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { Editor } from "@monaco-editor/react";
 import { EditorPanelSkeleton } from "./EditorPanelSkeleton";
 import ShareSnippetDialog from "./ShareSnippetDialog";
+import { useRouter } from "next/navigation";
 
 const EditorPanel: React.FC = () => {
+  const router = useRouter();
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
-  const { language, theme, fontSize, editor, setFontSize, setEditor } =
-    useCodeEditorStore();
+  const {
+    language,
+    theme,
+    fontSize,
+    editor,
+    setFontSize,
+    setEditor,
+    editingSnippet,
+    clearEditingSnippet,
+  } = useCodeEditorStore();
 
   const mounted = useMounted();
 
   useEffect(() => {
-    const savedCode = localStorage.getItem(`editor-code-${language}`);
-    const newCode = savedCode || LANGUAGE_CONFIG[language].defaultCode;
-    if (editor) editor.setValue(newCode);
-  }, [language, editor]);
+    if (editingSnippet) {
+      if (editor) editor.setValue(editingSnippet.code);
+    } else {
+      const savedCode = localStorage.getItem(`editor-code-${language}`);
+      const newCode = savedCode || LANGUAGE_CONFIG[language]?.defaultCode || "";
+      if (editor) editor.setValue(newCode);
+    }
+  }, [language, editor, editingSnippet]);
 
   useEffect(() => {
     const savedFontSize = localStorage.getItem("editor-font-size");
@@ -29,13 +43,19 @@ const EditorPanel: React.FC = () => {
   }, [setFontSize]);
 
   const handleRefresh = () => {
+    if (editingSnippet) {
+      if (editor) editor.setValue(editingSnippet.code);
+      return;
+    }
     const defaultCode = LANGUAGE_CONFIG[language].defaultCode;
     if (editor) editor.setValue(defaultCode);
     localStorage.removeItem(`editor-code-${language}`);
   };
 
   const handleEditorChange = (value: string | undefined) => {
-    if (value) localStorage.setItem(`editor-code-${language}`, value);
+    if (value && !editingSnippet) {
+      localStorage.setItem(`editor-code-${language}`, value);
+    }
   };
 
   const handleFontSizeChange = (newSize: number) => {
@@ -48,6 +68,32 @@ const EditorPanel: React.FC = () => {
   return (
     <div className="relative">
       <div className="relative bg-[#12121a]/90 backdrop-blur rounded-xl border border-white/5 p-3 sm:p-6">
+        {/* Editing Banner */}
+        {editingSnippet && (
+          <div className="mb-4 px-4 py-3 rounded-xl bg-linear-to-r from-amber-500/15 via-orange-500/10 to-transparent border border-amber-500/30 flex items-center justify-between gap-3 text-xs sm:text-sm text-amber-300 shadow-md">
+            <div className="flex items-center gap-2.5 font-medium truncate">
+              <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 shrink-0">
+                <Edit3 className="w-4 h-4" />
+              </div>
+              <span className="text-gray-400">Editing Snippet:</span>
+              <strong className="text-white font-bold truncate">
+                {editingSnippet.title}
+              </strong>
+            </div>
+            <button
+              onClick={() => {
+                clearEditingSnippet();
+                router.push("/code");
+              }}
+              className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 rounded-lg text-xs font-semibold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer border border-amber-500/30"
+              title="Cancel editing mode"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Cancel Edit</span>
+            </button>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex items-center justify-between gap-2 sm:gap-4 mb-3 sm:mb-4">
           <div className="flex items-center gap-2 sm:gap-3">
@@ -62,10 +108,12 @@ const EditorPanel: React.FC = () => {
             </div>
             <div>
               <h2 className="text-xs sm:text-sm font-medium text-white">
-                Code Editor
+                {editingSnippet ? "Editing Snippet Code" : "Code Editor"}
               </h2>
               <p className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">
-                Write and execute your code
+                {editingSnippet
+                  ? "Update snippet code and save changes"
+                  : "Write and execute your code"}
               </p>
             </div>
           </div>
@@ -98,28 +146,36 @@ const EditorPanel: React.FC = () => {
               whileTap={{ scale: 0.95 }}
               onClick={handleRefresh}
               className="p-2 bg-[#1e1e2e] hover:bg-[#2a2a3a] rounded-lg ring-1 ring-white/5 transition-colors"
-              aria-label="Reset to default code"
-              title="Reset code"
+              aria-label="Reset code"
+              title={editingSnippet ? "Reset to snippet code" : "Reset code"}
             >
               <RotateCcwIcon className="size-3.5 sm:size-4 text-gray-400" />
             </motion.button>
 
-            {/* Share Button */}
+            {/* Share / Update Button */}
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setIsShareDialogOpen(true)}
-              title="Share Snippet"
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg overflow-hidden bg-linear-to-r
-               from-blue-500 to-blue-600 opacity-90 hover:opacity-100 transition-opacity"
+              title={editingSnippet ? "Update Snippet" : "Share Snippet"}
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg overflow-hidden opacity-90 hover:opacity-100 transition-opacity cursor-pointer ${
+                editingSnippet
+                  ? "bg-linear-to-r from-amber-600 via-orange-600 to-amber-500 shadow-md shadow-amber-600/20"
+                  : "bg-linear-to-r from-blue-500 to-blue-600"
+              }`}
             >
-              <ShareIcon className="size-3.5 sm:size-4 text-white" />
+              {editingSnippet ? (
+                <Save className="size-3.5 sm:size-4 text-white" />
+              ) : (
+                <ShareIcon className="size-3.5 sm:size-4 text-white" />
+              )}
               <span className="text-xs sm:text-sm font-medium text-white hidden sm:inline">
-                Share
+                {editingSnippet ? "Update" : "Share"}
               </span>
             </motion.button>
           </div>
         </div>
+
 
         <div className="relative group rounded-xl overflow-hidden ring-1 ring-white/5 h-112.5 sm:h-150">
           {true && (

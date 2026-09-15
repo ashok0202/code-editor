@@ -22,6 +22,8 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 import { useCreateSnippet } from "@/features/snippets/hooks/use-create-snippet";
+import { useUpdateSnippet } from "@/features/snippets/hooks/use-update-snippet";
+import { useEffect } from "react";
 
 interface ShareSnippetDialogProps {
   open?: boolean;
@@ -38,31 +40,45 @@ export default function ShareSnippetDialog({
 }: ShareSnippetDialogProps) {
   const { data: session } = useSession();
   const router = useRouter();
-  const { language, getCode } = useCodeEditorStore();
+  const { language, getCode, editingSnippet, clearEditingSnippet } =
+    useCodeEditorStore();
   const currentCode = getCode();
   const lineCount = currentCode ? currentCode.split("\n").length : 0;
   const charCount = currentCode ? currentCode.length : 0;
 
   const createSnippetMutation = useCreateSnippet();
+  const updateSnippetMutation = useUpdateSnippet();
+
+  const isEditing = Boolean(editingSnippet);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     defaultValues: {
-      title: "",
+      title: editingSnippet?.title || "",
     },
   });
 
-  const isPending = isSubmitting || createSnippetMutation.isPending;
+  useEffect(() => {
+    if (editingSnippet) {
+      setValue("title", editingSnippet.title);
+    }
+  }, [editingSnippet, setValue]);
+
+  const isPending =
+    isSubmitting ||
+    createSnippetMutation.isPending ||
+    updateSnippetMutation.isPending;
 
   const handleShare = async (data: FormData) => {
     if (!session?.user) {
       toast.add({
         title: "Sign in required",
-        description: "Please sign in to share snippets.",
+        description: "Please sign in to save snippets.",
         type: "error",
       });
       router.push("/sign-in");
@@ -80,20 +96,40 @@ export default function ShareSnippetDialog({
       return;
     }
 
-    createSnippetMutation.mutate(
-      {
-        title: data.title.trim(),
-        language,
-        code,
-      },
-      {
-        onSuccess: () => {
-          reset();
-          onClose();
+    if (editingSnippet) {
+      updateSnippetMutation.mutate(
+        {
+          snippetId: editingSnippet.id,
+          title: data.title.trim(),
+          code,
         },
-      },
-    );
+        {
+          onSuccess: (updated) => {
+            const updatedId = updated.id || editingSnippet.id;
+            clearEditingSnippet();
+            reset();
+            onClose();
+            router.push(`/snippets/${updatedId}`);
+          },
+        },
+      );
+    } else {
+      createSnippetMutation.mutate(
+        {
+          title: data.title.trim(),
+          language,
+          code,
+        },
+        {
+          onSuccess: () => {
+            reset();
+            onClose();
+          },
+        },
+      );
+    }
   };
+
 
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -118,15 +154,18 @@ export default function ShareSnippetDialog({
             </div>
             <div>
               <DialogTitle className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-                Share Code Snippet
+                {isEditing ? "Update Code Snippet" : "Share Code Snippet"}
                 <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400/20" />
               </DialogTitle>
               <DialogDescription className="text-xs text-gray-400">
-                Publish your code snippet to the community library.
+                {isEditing
+                  ? "Save updates to your code snippet."
+                  : "Publish your code snippet to the community library."}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
+
 
         {/* Snippet Preview Meta Badge */}
         <div className="relative z-10 my-4 p-3 rounded-xl bg-[#141422]/90 border border-gray-800/70 flex items-center justify-between text-xs">
@@ -243,15 +282,16 @@ export default function ShareSnippetDialog({
                 {isPending ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Publishing...</span>
+                    <span>{isEditing ? "Updating..." : "Publishing..."}</span>
                   </>
                 ) : (
                   <>
                     <Share2 className="w-3.5 h-3.5" />
-                    <span>Share Snippet</span>
+                    <span>{isEditing ? "Save Changes" : "Share Snippet"}</span>
                   </>
                 )}
               </Button>
+
             </DialogFooter>
           </form>
         )}

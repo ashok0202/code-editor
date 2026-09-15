@@ -1,15 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, Suspense } from "react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { Field, FieldGroup, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Blocks, Eye, EyeOff, Loader2, Lock, Mail, User, UserCheck } from "lucide-react";
+import Logo from "@/components/Logo";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  User,
+  UserCheck,
+} from "lucide-react";
 import Link from "next/link";
 
 type AuthMode = "signin" | "signup";
@@ -22,11 +31,23 @@ interface AuthFormData {
   emailOrUsername?: string;
 }
 
-export default function AuthPage() {
+function AuthContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
+
+  const callbackUrl = searchParams.get("callbackUrl") || "/profile";
+
   const [mode, setMode] = useState<AuthMode>("signin");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Automatically redirect authenticated users away from the login page
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(callbackUrl);
+    }
+  }, [status, router, callbackUrl]);
 
   const {
     register,
@@ -72,7 +93,7 @@ export default function AuthPage() {
             description: "Logged in successfully!",
             type: "success",
           });
-          router.push("/");
+          router.push(callbackUrl);
           router.refresh();
         }
       } catch (err: any) {
@@ -136,7 +157,7 @@ export default function AuthPage() {
             password: "",
           });
         } else {
-          router.push("/");
+          router.push(callbackUrl);
           router.refresh();
         }
       } catch (err: any) {
@@ -152,6 +173,21 @@ export default function AuthPage() {
     }
   };
 
+  if (status === "loading" || status === "authenticated") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-radial from-gray-900 via-gray-950 to-black">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+          <p className="text-sm text-gray-400">
+            {status === "authenticated"
+              ? "Redirecting to your profile..."
+              : "Loading session..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-radial from-gray-900 via-gray-950 to-black px-4 py-12 sm:px-6 lg:px-8">
       {/* Ambient background blur blobs */}
@@ -160,9 +196,9 @@ export default function AuthPage() {
 
       <div className="relative w-full max-w-md bg-gray-900/50 backdrop-blur-xl border border-gray-800/80 rounded-2xl p-8 shadow-2xl space-y-8">
         {/* Header Logo */}
-        <div className="text-center">
-          <div className="inline-flex bg-linear-to-br from-blue-900/50 to-purple-900/50 p-3 rounded-2xl border border-gray-800 shadow-inner mb-4">
-            <Blocks className="size-8 text-blue-400" />
+        <div className="text-center flex flex-col items-center">
+          <div className="mb-4 flex justify-center">
+            <Logo size="lg" showText={false} />
           </div>
           <h2 className="text-3xl font-bold tracking-tight bg-linear-to-r from-blue-400 via-blue-300 to-purple-400 text-transparent bg-clip-text">
             {mode === "signin" ? "Welcome Back" : "Create Account"}
@@ -170,7 +206,7 @@ export default function AuthPage() {
           <p className="mt-2 text-sm text-gray-400">
             {mode === "signin"
               ? "Sign in to access your saved snippets & settings"
-              : "Get started with CodeCraft interactive editor"}
+              : "Get started with CodeRecall interactive editor"}
           </p>
         </div>
 
@@ -181,7 +217,10 @@ export default function AuthPage() {
               <>
                 {/* Full Name */}
                 <Field>
-                  <Label className="text-xs font-semibold text-gray-400" htmlFor="name">
+                  <Label
+                    className="text-xs font-semibold text-gray-400"
+                    htmlFor="name"
+                  >
                     Full Name
                   </Label>
                   <div className="relative">
@@ -192,8 +231,10 @@ export default function AuthPage() {
                       id="name"
                       type="text"
                       placeholder="John Doe"
-                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
-                      {...register("name", { required: "Full name is required" })}
+                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500 text-sm transition-all"
+                      {...register("name", {
+                        required: "Full name is required",
+                      })}
                     />
                   </div>
                   {errors.name && (
@@ -205,7 +246,10 @@ export default function AuthPage() {
 
                 {/* Username */}
                 <Field>
-                  <Label className="text-xs font-semibold text-gray-400" htmlFor="username">
+                  <Label
+                    className="text-xs font-semibold text-gray-400"
+                    htmlFor="username"
+                  >
                     Username
                   </Label>
                   <div className="relative">
@@ -216,12 +260,13 @@ export default function AuthPage() {
                       id="username"
                       type="text"
                       placeholder="johndoe"
-                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
+                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
                       {...register("username", {
                         required: "Username is required",
                         pattern: {
                           value: /^[a-zA-Z0-9_-]+$/,
-                          message: "Username must be alphanumeric (can contain hyphens/underscores)",
+                          message:
+                            "Username must be alphanumeric (can contain hyphens/underscores)",
                         },
                       })}
                     />
@@ -235,7 +280,10 @@ export default function AuthPage() {
 
                 {/* Email */}
                 <Field>
-                  <Label className="text-xs font-semibold text-gray-400" htmlFor="email">
+                  <Label
+                    className="text-xs font-semibold text-gray-400"
+                    htmlFor="email"
+                  >
                     Email Address
                   </Label>
                   <div className="relative">
@@ -246,7 +294,7 @@ export default function AuthPage() {
                       id="email"
                       type="email"
                       placeholder="john@example.com"
-                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
+                      className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500 text-sm transition-all"
                       {...register("email", {
                         required: "Email is required",
                         pattern: {
@@ -268,7 +316,10 @@ export default function AuthPage() {
             {mode === "signin" && (
               /* Email or Username */
               <Field>
-                <Label className="text-xs font-semibold text-gray-400" htmlFor="emailOrUsername">
+                <Label
+                  className="text-xs font-semibold text-gray-400"
+                  htmlFor="emailOrUsername"
+                >
                   Email or Username
                 </Label>
                 <div className="relative">
@@ -279,8 +330,10 @@ export default function AuthPage() {
                     id="emailOrUsername"
                     type="text"
                     placeholder="email@example.com or username"
-                    className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
-                    {...register("emailOrUsername", { required: "Email or username is required" })}
+                    className="pl-10 pr-4 py-2.5 rounded-lg bg-gray-950/80 border placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
+                    {...register("emailOrUsername", {
+                      required: "Email or username is required",
+                    })}
                   />
                 </div>
                 {errors.emailOrUsername && (
@@ -293,7 +346,10 @@ export default function AuthPage() {
 
             {/* Password */}
             <Field>
-              <Label className="text-xs font-semibold text-gray-400" htmlFor="password">
+              <Label
+                className="text-xs font-semibold text-gray-400"
+                htmlFor="password"
+              >
                 Password
               </Label>
               <div className="relative">
@@ -304,7 +360,7 @@ export default function AuthPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
-                  className="pl-10 pr-10 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 placeholder-gray-600 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm transition-all"
+                  className="pl-10 pr-10 py-2.5 rounded-lg bg-gray-950/80 border border-gray-800 text-gray-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500 text-sm transition-all"
                   {...register("password", {
                     required: "Password is required",
                     minLength: {
@@ -318,7 +374,11 @@ export default function AuthPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-300 transition-colors z-20 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
                 </button>
               </div>
               {errors.password && (
@@ -365,5 +425,19 @@ export default function AuthPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-radial from-gray-900 via-gray-950 to-black">
+          <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+        </div>
+      }
+    >
+      <AuthContent />
+    </Suspense>
   );
 }

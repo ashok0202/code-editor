@@ -36,6 +36,13 @@ export interface ExecutionResult {
   error: string | null;
 }
 
+export interface EditingSnippet {
+  id: string;
+  title: string;
+  language: string;
+  code: string;
+}
+
 export interface CodeEditorState {
   language: string;
   output: string;
@@ -45,14 +52,18 @@ export interface CodeEditorState {
   fontSize: number;
   editor: Monaco | null;
   executionResult: ExecutionResult | null;
+  editingSnippet: EditingSnippet | null;
 
   setEditor: (editor: Monaco) => void;
   getCode: () => string;
   setLanguage: (language: string) => void;
   setTheme: (theme: string) => void;
   setFontSize: (fontSize: number) => void;
+  setEditingSnippet: (snippet: EditingSnippet | null) => void;
+  clearEditingSnippet: () => void;
   runCode: () => Promise<void>;
 }
 
 export * from "./snippet";
+
 

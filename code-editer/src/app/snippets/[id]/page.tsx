@@ -5,8 +5,10 @@ import { useParams } from "next/navigation";
 
 import NavigationHeader from "@/components/NavigationHeader";
 
-import { Clock, Code, MessageSquare, User, ChevronDown, ChevronUp } from "lucide-react";
+import { Clock, Code, MessageSquare, User, ChevronDown, ChevronUp, Edit3 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
 
 import { Editor } from "@monaco-editor/react";
 
@@ -41,6 +43,7 @@ import { useSnippet } from "@/features/snippets/hooks/use-snippet";
 import { useSnippetComments } from "@/features/snippets/hooks/use-snippet-comments";
 
 function SnippetDetailPage() {
+  const { data: session } = useSession();
   const params = useParams();
 
   const snippetId = params.id as string;
@@ -64,6 +67,11 @@ function SnippetDetailPage() {
       </div>
     );
   }
+
+  const isEdited =
+    snippet?.updatedAt && snippet?.createdAt
+      ? new Date(snippet.updatedAt).getTime() > new Date(snippet.createdAt).getTime()
+      : false;
 
   const languageConfig = LANGUAGE_CONFIG[snippet.language];
 
@@ -122,8 +130,14 @@ function SnippetDetailPage() {
                             year: "numeric",
                           },
                         )}
+                        {isEdited && (
+                          <span className="text-amber-400 font-bold ml-1" title="Edited by owner">
+                            *
+                          </span>
+                        )}
                       </span>
                     </div>
+
 
                     {/* Comments */}
                     <div className="flex items-center gap-1.5 font-mono">
@@ -137,8 +151,18 @@ function SnippetDetailPage() {
                 </div>
               </div>
 
-              {/* Actions: Star/Like button & Language badge */}
+              {/* Actions: Edit, Star/Like button & Language badge */}
               <div className="flex items-center gap-3 self-end sm:self-center">
+                {session?.user?.id === snippet.userId && (
+                  <Link
+                    href={`/code?edit=${snippet.id}`}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/20 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    title="Edit Snippet"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Edit Snippet</span>
+                  </Link>
+                )}
                 <StarButton snippetId={snippet.id} />
                 <div className="inline-flex items-center px-3 py-1.5 bg-white/[0.06] border border-white/[0.08] text-slate-300 rounded-lg text-xs font-mono font-medium uppercase tracking-wider">
                   {snippet.language}
@@ -146,6 +170,7 @@ function SnippetDetailPage() {
               </div>
             </div>
           </div>
+
 
           {/* Code Editor Collapsible */}
           <Collapsible

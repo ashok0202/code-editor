@@ -77,9 +77,9 @@ const CODE_EXAMPLES: Record<
         color: "text-slate-300",
       },
       { text: "    return ''.join(chars)", color: "text-cyan-300 font-medium" },
-      { text: "print(reverse_string('codecraft'))", color: "text-amber-300" },
+      { text: "print(reverse_string('coderecall'))", color: "text-amber-300" },
     ],
-    output: ['"tfarcedoc"', "Reversed string successfully"],
+    output: ['"llaceredoc"', "Reversed string successfully"],
     executionTime: "0.03s",
   },
   cpp: {
@@ -296,7 +296,7 @@ export default function AnimatedHeroCode() {
       {/* Code Editor & Console Layout Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 font-mono text-xs sm:text-sm">
         {/* Animated Code Container */}
-        <div className="lg:col-span-7 bg-[#05050a] rounded-2xl p-4 border border-white/5 relative overflow-x-auto min-h-[280px]">
+        <div className="lg:col-span-7 bg-[#05050a] rounded-2xl p-4 border border-white/5 relative overflow-x-auto min-h-70">
           <AnimatePresence mode="wait">
             <motion.div
               key={selectedLang}
@@ -318,7 +318,7 @@ export default function AnimatedHeroCode() {
                     className={`flex items-center px-2 py-0.5 rounded transition-colors ${
                       isCurrentLine
                         ? "bg-blue-500/20 border-l-2 border-cyan-400 font-bold"
-                        : "hover:bg-white/[0.02]"
+                        : "hover:bg-white/2"
                     }`}
                   >
                     <span className="w-7 text-slate-600 select-none text-right pr-3 font-mono text-[11px]">
@@ -346,7 +346,7 @@ export default function AnimatedHeroCode() {
         </div>
 
         {/* Console Terminal Output Container */}
-        <div className="lg:col-span-5 bg-[#05050a] rounded-2xl p-4 border border-white/5 flex flex-col justify-between min-h-[280px]">
+        <div className="lg:col-span-5 bg-[#05050a] rounded-2xl p-4 border border-white/5 flex flex-col justify-between min-h-70">
           <div>
             <div className="flex items-center justify-between border-b border-white/5 pb-2.5 mb-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
@@ -382,7 +382,7 @@ export default function AnimatedHeroCode() {
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/5 space-y-1.5 font-mono text-xs">
+                <div className="p-3 rounded-xl bg-white/3 border border-white/5 space-y-1.5 font-mono text-xs">
                   {activeExample.output.map((outLine, idx) => (
                     <div
                       key={idx}
@@ -404,7 +404,7 @@ export default function AnimatedHeroCode() {
           {/* Console Footer */}
           <div className="pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400 font-mono">
             <span className="flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-400" /> CodeCraft v2.4
+              <Sparkles className="w-3 h-3 text-amber-400" /> CodeRecall v2.4
             </span>
             <span className="text-emerald-400">Exit Code: 0</span>
           </div>
