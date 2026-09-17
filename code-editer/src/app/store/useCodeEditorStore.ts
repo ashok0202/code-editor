@@ -59,9 +59,11 @@ export const useCodeEditorStore = create<CodeEditorState>((set, get) => ({
 
   setEditor: (editorInstance: editor.IStandaloneCodeEditor) => {
     const { editingSnippet, language } = get();
+    const defaultCode = LANGUAGE_CONFIG[language]?.defaultCode || "";
 
     const code =
-      editingSnippet?.code ?? getStoredValue(getCodeStorageKey(language), "");
+      editingSnippet?.code ??
+      (getStoredValue<string>(getCodeStorageKey(language), defaultCode) || defaultCode);
 
     if (code) {
       editorInstance.setValue(code);
@@ -129,33 +131,40 @@ export const useCodeEditorStore = create<CodeEditorState>((set, get) => ({
     });
   },
 
-  setLanguage: (language) => {
-    const { editor: editorInstance, language: currentLanguage } = get();
+setLanguage: (newLanguage: string) => {
+  const {
+    editor: editorInstance,
+    language: currentLanguage,
+  } = get();
 
-    // save current code before language change
-    if (editorInstance) {
-      setStoredValue(
-        getCodeStorageKey(currentLanguage),
-        editorInstance.getValue(),
-      );
-    }
+  if (!LANGUAGE_CONFIG[newLanguage]) return;
 
-    setStoredValue(STORAGE_KEYS.language, language);
+  if (currentLanguage === newLanguage) return;
 
-    const nextCode = getStoredValue(getCodeStorageKey(language), "");
+  // 1. Save CURRENT code under CURRENT language
+  if (editorInstance) {
+    const currentCode = editorInstance.getValue();
 
-    if (editorInstance) {
-      editorInstance.setValue(nextCode);
-    }
+    setStoredValue(
+      getCodeStorageKey(currentLanguage),
+      currentCode,
+    );
+  }
 
-    set({
-      language,
-      editingSnippet: null,
-      output: "",
-      error: null,
-      executionResult: null,
-    });
-  },
+  // 2. Only change selected language
+  setStoredValue(
+    STORAGE_KEYS.language,
+    newLanguage,
+  );
+
+  set({
+    language: newLanguage,
+    editingSnippet: null,
+    output: "",
+    error: null,
+    executionResult: null,
+  });
+},
 
   runCode: async () => {
     const { language, getCode } = get();

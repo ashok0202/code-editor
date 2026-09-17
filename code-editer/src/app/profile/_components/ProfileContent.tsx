@@ -102,7 +102,7 @@ export default function ProfileContent({
         defaultValue="my-snippets"
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full"
+        className="w-full "
       >
         {/* Navigation & Controls Bar Sub-component */}
         <ProfileTabs

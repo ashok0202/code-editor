@@ -2,6 +2,7 @@
 
 import { Clock, Code2, Grid, List, Search, Star, X } from "lucide-react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 interface ProfileTabsProps {
   activeTab: string;
@@ -37,23 +38,26 @@ export default function ProfileTabs({
   return (
     <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5 bg-[#101018]/90 p-4 sm:p-5 rounded-2xl border border-gray-800/80 backdrop-blur-xl shadow-2xl">
       {/* Tab Triggers List with Roomy Padding */}
-      <TabsList className="bg-[#141420]/90 border border-gray-800/80 p-2 rounded-2xl flex flex-wrap sm:flex-nowrap w-full lg:w-auto h-auto gap-2 shadow-inner">
+      <TabsList className="bg-[#141420]/90 border border-gray-800/80 p-0 rounded-xl flex flex-wrap sm:flex-nowrap w-full lg:w-auto h-auto gap-0 shadow-inner overflow-hidden">
         <TabsTrigger
           value="my-snippets"
-          className={`flex-1 lg:flex-none px-6 py-3 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer group ${
-            activeTab === "my-snippets"
-              ? "bg-linear-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 border border-blue-400/40"
-              : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 border border-transparent"
-          }`}
+          className={cn(
+            "py-2.5 px-5 text-xs sm:text-sm font-semibold border border-solid border-gray-800/80 border-r-0 last:border-r transition-colors duration-150 flex-1 lg:flex-none flex items-center justify-center gap-2.5 cursor-pointer group select-none",
+            "first:rounded-s-xl last:rounded-e-xl",
+            "text-gray-400 hover:text-gray-200 hover:bg-gray-800/30",
+            "data-active:bg-linear-to-r data-active:from-blue-600 data-active:to-indigo-600 data-active:text-white data-active:border-blue-400/40 data-active:shadow-md data-active:shadow-blue-500/20",
+            "data-[state=active]:bg-linear-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:border-blue-400/40 data-[state=active]:shadow-md data-[state=active]:shadow-blue-500/20"
+          )}
         >
           <Code2 className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           <span>My Snippets</span>
           <span
-            className={`px-2.5 py-0.5 text-xs font-bold rounded-full transition-colors ${
-              activeTab === "my-snippets"
-                ? "bg-white/20 text-white"
-                : "bg-gray-800/80 text-gray-400 border border-gray-700/50"
-            }`}
+            className={cn(
+              "px-2 py-0.5 text-xs font-bold rounded-full transition-colors",
+              "bg-gray-800/80 text-gray-400 border border-gray-700/50",
+              "group-data-active:bg-white/20 group-data-active:text-white group-data-active:border-transparent",
+              "group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white group-data-[state=active]:border-transparent"
+            )}
           >
             {mySnippetsCount}
           </span>
@@ -61,20 +65,23 @@ export default function ProfileTabs({
 
         <TabsTrigger
           value="starred"
-          className={`flex-1 lg:flex-none px-6 py-3 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer group ${
-            activeTab === "starred"
-              ? "bg-linear-to-r from-amber-500 to-orange-600 text-white shadow-xl shadow-amber-500/25 border border-amber-400/40"
-              : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 border border-transparent"
-          }`}
+          className={cn(
+            "py-2.5 px-5 text-xs sm:text-sm font-semibold border border-solid border-gray-800/80 border-r-0 last:border-r transition-colors duration-150 flex-1 lg:flex-none flex items-center justify-center gap-2.5 cursor-pointer group select-none",
+            "first:rounded-s-xl last:rounded-e-xl",
+            "text-gray-400 hover:text-gray-200 hover:bg-gray-800/30",
+            "data-active:bg-linear-to-r data-active:from-amber-500 data-active:to-orange-600 data-active:text-white data-active:border-amber-400/40 data-active:shadow-md data-active:shadow-amber-500/20",
+            "data-[state=active]:bg-linear-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:border-amber-400/40 data-[state=active]:shadow-md data-[state=active]:shadow-amber-500/20"
+          )}
         >
           <Star className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           <span>Starred</span>
           <span
-            className={`px-2.5 py-0.5 text-xs font-bold rounded-full transition-colors ${
-              activeTab === "starred"
-                ? "bg-white/20 text-white"
-                : "bg-gray-800/80 text-gray-400 border border-gray-700/50"
-            }`}
+            className={cn(
+              "px-2 py-0.5 text-xs font-bold rounded-full transition-colors",
+              "bg-gray-800/80 text-gray-400 border border-gray-700/50",
+              "group-data-active:bg-white/20 group-data-active:text-white group-data-active:border-transparent",
+              "group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white group-data-[state=active]:border-transparent"
+            )}
           >
             {starredCount}
           </span>
@@ -82,20 +89,23 @@ export default function ProfileTabs({
 
         <TabsTrigger
           value="executions"
-          className={`flex-1 lg:flex-none px-6 py-3 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer group ${
-            activeTab === "executions"
-              ? "bg-linear-to-r from-purple-600 to-pink-600 text-white shadow-xl shadow-purple-500/25 border border-purple-400/40"
-              : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 border border-transparent"
-          }`}
+          className={cn(
+            "py-2.5 px-5 text-xs sm:text-sm font-semibold border border-solid border-gray-800/80 border-r-0 last:border-r transition-colors duration-150 flex-1 lg:flex-none flex items-center justify-center gap-2.5 cursor-pointer group select-none",
+            "first:rounded-s-xl last:rounded-e-xl",
+            "text-gray-400 hover:text-gray-200 hover:bg-gray-800/30",
+            "data-active:bg-linear-to-r data-active:from-purple-600 data-active:to-pink-600 data-active:text-white data-active:border-purple-400/40 data-active:shadow-md data-active:shadow-purple-500/20",
+            "data-[state=active]:bg-linear-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:border-purple-400/40 data-[state=active]:shadow-md data-[state=active]:shadow-purple-500/20"
+          )}
         >
           <Clock className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           <span>Executions</span>
           <span
-            className={`px-2.5 py-0.5 text-xs font-bold rounded-full transition-colors ${
-              activeTab === "executions"
-                ? "bg-white/20 text-white"
-                : "bg-gray-800/80 text-gray-400 border border-gray-700/50"
-            }`}
+            className={cn(
+              "px-2 py-0.5 text-xs font-bold rounded-full transition-colors",
+              "bg-gray-800/80 text-gray-400 border border-gray-700/50",
+              "group-data-active:bg-white/20 group-data-active:text-white group-data-active:border-transparent",
+              "group-data-[state=active]:bg-white/20 group-data-[state=active]:text-white group-data-[state=active]:border-transparent"
+            )}
           >
             {executionsCount}
           </span>
@@ -164,22 +174,24 @@ export default function ProfileTabs({
           <div className="flex items-center bg-[#141420] border border-gray-800/80 p-1 rounded-xl">
             <button
               onClick={() => onViewModeChange("grid")}
-              className={`p-2 rounded-lg transition-all cursor-pointer ${
+              className={cn(
+                "p-2 rounded-lg transition-all cursor-pointer",
                 viewMode === "grid"
                   ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm"
                   : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/40"
-              }`}
+              )}
               title="Grid View"
             >
               <Grid className="w-4 h-4" />
             </button>
             <button
               onClick={() => onViewModeChange("list")}
-              className={`p-2 rounded-lg transition-all cursor-pointer ${
+              className={cn(
+                "p-2 rounded-lg transition-all cursor-pointer",
                 viewMode === "list"
                   ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm"
                   : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/40"
-              }`}
+              )}
               title="List View"
             >
               <List className="w-4 h-4" />

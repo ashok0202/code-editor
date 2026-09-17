@@ -3,7 +3,14 @@ import React, { useEffect, useState } from "react";
 import { defineMonacoThemes, LANGUAGE_CONFIG } from "../_constants";
 import useMounted from "@/app/hooks/useMounted";
 import { useCodeEditorStore } from "@/app/store/useCodeEditorStore";
-import { Edit3, RotateCcwIcon, Save, ShareIcon, TypeIcon, X } from "lucide-react";
+import {
+  Edit3,
+  RotateCcwIcon,
+  Save,
+  ShareIcon,
+  TypeIcon,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { Editor } from "@monaco-editor/react";
@@ -28,12 +35,24 @@ const EditorPanel: React.FC = () => {
   const mounted = useMounted();
 
   useEffect(() => {
+    if (!editor) return;
+
     if (editingSnippet) {
-      if (editor) editor.setValue(editingSnippet.code);
-    } else {
-      const savedCode = localStorage.getItem(`editor-code-${language}`);
-      const newCode = savedCode || LANGUAGE_CONFIG[language]?.defaultCode || "";
-      if (editor) editor.setValue(newCode);
+      if (editor.getValue() !== editingSnippet.code) {
+        editor.setValue(editingSnippet.code);
+      }
+
+      return;
+    }
+
+    const savedCode = localStorage.getItem(`editor-code-${language}`);
+
+    const defaultCode = LANGUAGE_CONFIG[language]?.defaultCode ?? "";
+
+    const nextCode = savedCode !== null ? savedCode : defaultCode;
+
+    if (editor.getValue() !== nextCode) {
+      editor.setValue(nextCode);
     }
   }, [language, editor, editingSnippet]);
 
@@ -53,9 +72,11 @@ const EditorPanel: React.FC = () => {
   };
 
   const handleEditorChange = (value: string | undefined) => {
-    if (value && !editingSnippet) {
-      localStorage.setItem(`editor-code-${language}`, value);
-    }
+    if (value === undefined) return;
+
+    if (editingSnippet) return;
+
+    localStorage.setItem(`editor-code-${language}`, value);
   };
 
   const handleFontSizeChange = (newSize: number) => {
@@ -176,12 +197,14 @@ const EditorPanel: React.FC = () => {
           </div>
         </div>
 
-
         <div className="relative group rounded-xl overflow-hidden ring-1 ring-white/5 h-112.5 sm:h-150">
           {true && (
             <Editor
+              key={language}
               height="100%"
-              language={LANGUAGE_CONFIG[language].monacoLanguage}
+              language={
+                LANGUAGE_CONFIG[language]?.monacoLanguage ?? "javascript"
+              }
               onChange={handleEditorChange}
               theme={theme}
               beforeMount={defineMonacoThemes}

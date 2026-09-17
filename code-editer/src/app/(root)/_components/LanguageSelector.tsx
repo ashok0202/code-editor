@@ -9,14 +9,23 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Image from "next/image";
 
+interface LanguageSelectorProps {
+  hasAccess?: boolean;
+  isPro?: boolean;
+}
 
-const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
+const LanguageSelector: React.FC<LanguageSelectorProps> = ({
+  hasAccess,
+  isPro,
+}) => {
+  const userHasAccess = hasAccess ?? isPro ?? true;
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useMounted();
 
   const { language, setLanguage, editingSnippet } = useCodeEditorStore();
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const currentLanguageObj = LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.javascript;
+  const currentLanguageObj =
+    LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.javascript;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -33,9 +42,19 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
   }, []);
 
   const handleLanguageSelect = (langId: string) => {
-    if (!hasAccess && langId !== "javascript") return;
+    if (!userHasAccess && langId !== "javascript") return;
+
+    console.log("Before change:", {
+      currentLanguage: useCodeEditorStore.getState().language,
+      selectedLanguage: langId,
+    });
 
     setLanguage(langId);
+
+    console.log("After change:", {
+      language: useCodeEditorStore.getState().language,
+    });
+
     setIsOpen(false);
   };
 
@@ -62,7 +81,6 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
     );
   }
 
-
   return (
     <div className="relative" ref={dropdownRef}>
       <motion.button
@@ -73,7 +91,7 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
         className={`group relative flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-[#1e1e2e]/80 
       rounded-lg transition-all 
        duration-200 border border-gray-800/50 hover:border-gray-700
-       ${!hasAccess && language !== "javascript" ? "opacity-50 cursor-not-allowed" : ""}`}
+       ${!userHasAccess && language !== "javascript" ? "opacity-50 cursor-not-allowed" : ""}`}
       >
         {/* Decoration */}
         <div
@@ -120,7 +138,7 @@ const LanguageSelector: React.FC<{ hasAccess: boolean }> = ({ hasAccess }) => {
 
             <ScrollArea className="h-70 pr-1">
               {Object.values(LANGUAGE_CONFIG).map((lang, index) => {
-                const isLocked = !hasAccess && lang.id !== "javascript";
+                const isLocked = !userHasAccess && lang.id !== "javascript";
 
                 return (
                   <motion.div

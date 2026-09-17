@@ -6,9 +6,24 @@ import ThemeSelector from "./ThemeSelector";
 import { getAuthsession } from "@/lib/auth";
 import HeaderProfileBtn from "@/components/HeaderProfileBtn";
 import Logo from "@/components/Logo";
+import { prisma } from "@/lib/prisma";
 
 const Header = async () => {
-  const session = await getAuthsession();
+  let session = null;
+  let isPro = false;
+
+  try {
+    session = await getAuthsession();
+    if (session?.user?.id) {
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { isPro: true },
+      });
+      isPro = Boolean(user?.isPro);
+    }
+  } catch (error) {
+    console.error("Error fetching session or pro status in Header:", error);
+  }
 
   return (
     <div className="relative z-10 mb-4">
@@ -49,18 +64,20 @@ const Header = async () => {
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3.5 pt-2.5 lg:pt-0 border-t border-white/5 lg:border-t-0">
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeSelector />
-            <LanguageSelector hasAccess={false} />
+            <LanguageSelector isPro={isPro} hasAccess={isPro} />
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <Link
-              href="/pricing"
-              title="Pro Plan"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 transition-all text-xs font-semibold text-amber-400"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Pro</span>
-            </Link>
+            {!isPro && (
+              <Link
+                href="/pricing"
+                title="Pro Plan"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 transition-all text-xs font-semibold text-amber-400"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Pro</span>
+              </Link>
+            )}
 
             <RunButton />
 
